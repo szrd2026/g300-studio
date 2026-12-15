@@ -1,0 +1,28 @@
+name: 问题反馈
+description: 报告构建、搜索、改址、预览或调试中的异常
+title: "[问题] "
+body:
+  - type: markdown
+    attributes:
+      value: 请使用示例地址。提交前遮盖账号、网络参数、序列号、车牌、人脸和本机路径。安全问题请参考 SECURITY.md。
+  - type: textarea
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 版本或提交号、Windows 版本、相机型号、固件版本、Npcap 版本，以及相关厂商组件版本。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 说明所用功能及出现问题的步骤，可注明是否跨网段。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 实际结果与预期结果
+      description: 附上脱敏后的错误文字即可。
+    validations:
+      required: true
