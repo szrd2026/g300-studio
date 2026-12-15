@@ -1,8 +1,9 @@
-name: Windows build
+name: Windows CI and Release
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -11,8 +12,13 @@ permissions:
 
 jobs:
   build:
+    name: Build, test and package
+    if: github.event.deleted != true
     runs-on: windows-2022
     timeout-minutes: 15
+    outputs:
+      commit: ${{ steps.build.outputs.commit }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - name: Check out sources
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -23,6 +29,107 @@ jobs:
         with:
           go-version: '1.26.x'
           cache-dependency-path: src/Bridge/go.sum
-      - name: Build and run simulated camera tests
-        shell: cmd
-        run: Build.cmd test
+      - name: Check Go formatting
+        shell: pwsh
+        run: |
+          $files = gofmt -l src/Bridge
+          if ($LASTEXITCODE -ne 0 -or $files) { throw "Check gofmt: $files" }
+      - name: Build, run offline tests and verify the ZIP
+        id: build
+        shell: pwsh
+        run: |
+          $commit = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot identify build commit.' }
+          "commit=$commit" >> $env:GITHUB_OUTPUT
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            ./scripts/Package.ps1 -Tag $env:GITHUB_REF_NAME
+          } else {
+            ./scripts/Package.ps1
+          }
+      - name: Save verified package and release preview
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: G300Studio-win64-${{ github.run_attempt }}
+          path: |
+            artifacts/*/G300Studio-v*-win64.zip
+            artifacts/*/checksums.txt
+            artifacts/*/release.md
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'szrd2026/g300-studio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: release-${{ github.ref }}
+    permissions:
+      contents: write
+    steps:
+      - name: Download this build by artifact ID
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: package
+      - name: Verify the tag, checksum and release state
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BUILD_COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Invalid release tag.' }
+          $zip = "G300Studio-$tag-win64.zip"
+          $archives = @(Get-ChildItem package -Recurse -File -Filter $zip)
+          if ($archives.Count -ne 1) { throw 'Expected one release ZIP.' }
+          Set-Location -LiteralPath $archives[0].DirectoryName
+          $checksum = (Get-FileHash $zip).Hash.ToLowerInvariant() + '  ' + $zip
+          if ((Get-Content checksums.txt -Raw).TrimEnd() -cne $checksum -or
+              !(Get-Content release.md -Raw).Contains($checksum)) {
+            throw 'Package checksum differs from the release notes or checksums.txt.'
+          }
+
+          $api = "repos/$env:GH_REPO"
+          $sha = gh api "$api/commits/tags/$tag" --jq .sha
+          if ($sha -cne $env:BUILD_COMMIT) { throw 'The tag moved after checkout.' }
+          $status = gh api "$api/compare/$sha...main" --jq .status
+          if ($status -notin 'ahead', 'identical') { throw 'The commit must be on main.' }
+
+          $releases = gh api "$api/releases?per_page=100" --paginate --jq '.[] | @json'
+          $existing = @($releases | ForEach-Object { $_ | ConvertFrom-Json } |
+            Where-Object { $_.tag_name -ceq $tag })
+          $draft = "G300 Studio $tag (run $env:GITHUB_RUN_ID)"
+          if ($existing.Count -gt 1) { throw 'Multiple releases found for this tag.' }
+          if (!$existing.Count) {
+            gh release create $tag --verify-tag --draft --title $draft --notes-file release.md
+          } elseif (!$existing[0].draft) {
+            Write-Host 'Already published. Keeping the existing release.'
+            exit 0
+          } elseif ($existing[0].name -cne $draft) {
+            throw 'A different draft exists. Review it before retrying.'
+          }
+
+          gh release upload $tag $zip checksums.txt --clobber
+          $uploaded = gh release view $tag --json assets,isDraft,name | ConvertFrom-Json
+          if (!$uploaded.isDraft -or $uploaded.name -cne $draft -or $uploaded.assets.Count -ne 2) {
+            throw 'Unexpected draft or asset count.'
+          }
+          foreach ($file in $zip, 'checksums.txt') {
+            $asset = @($uploaded.assets | Where-Object { $_.name -ceq $file })
+            $digest = 'sha256:' + (Get-FileHash $file).Hash.ToLowerInvariant()
+            if ($asset.Count -ne 1 -or $asset[0].digest -cne $digest) {
+              throw "Uploaded checksum mismatch for $file."
+            }
+          }
+          if ((gh api "$api/commits/tags/$tag" --jq .sha) -cne $sha) {
+            throw 'The tag changed during upload.'
+          }
+          $title = "$tag · G300 Studio — Cross-subnet camera management / 跨网段相机助手"
+          gh release edit $tag --tag $tag --verify-tag --draft=false --title $title --notes-file release.md

@@ -1,4 +1,27 @@
-# 现场操作与排障
+# Field guide · 现场操作与排障
+
+## Discovery and address changes
+
+Select the physical adapter and click **搜索相机**. The extra prefixes default to `192.168.0` and `192.168.1`. Enter up to 12 comma-separated /24 prefixes. Select the camera by model, MAC and serial number.
+
+Close the viewer and panel. Compare the planned IP, mask, gateway and DNS against your address records. An offline device may miss the conflict check. Select **检查并修改**, review both configurations and confirm. The app sends one update and verifies the device identity and all four settings. If verification is inconclusive, wait for startup and search again at both addresses before taking further action.
+
+## Video and troubleshooting
+
+Double-click a camera to open the secondary stream. Select **高清 · 主码流** for the main stream. F11 toggles full screen and Esc exits it. Stop recording before switching streams or reconnecting. **打开目录** opens the G300 folder under Pictures. Open one viewer or panel at a time. Use the camera’s actual address for external services.
+
+| Symptom | Check |
+| --- | --- |
+| Missing adapter | Cable, adapter state, Npcap installation and permissions |
+| Empty results | Camera power, startup, subnet prefixes, VLANs and port isolation |
+| Multiple devices at one address | Identify the physical device and resolve duplicate addresses first |
+| Black video | [Runtime files](runtime.md), account permissions and session log for ports 30000, 40000 and 50000 |
+| Browser cannot connect | The SDK bridge is application-specific. The browser uses Windows routes. |
+| Port busy or session limit reached | Close other clients and retry |
+
+**检测端口** checks ARP and TCP ports 80 and 30000 for the specified camera. Video requires additional connections.
+
+## 中文说明
 
 ## 发现设备
 

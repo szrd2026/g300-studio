@@ -1,4 +1,8 @@
-# 贡献指南
+# Contributing · 贡献指南
+
+Start with the [build guide](docs/build.md) and [security policy](SECURITY.md). Keep changes focused and compatible with the .NET Framework compiler. Format Go code with `gofmt`. Run `Build.cmd test` and `git diff --cached --check` before submitting.
+
+Describe the use case, compatibility impact, simulated checks and any hardware tests. For changes that write settings, explain the failure behavior. Use simulated devices and sample addresses in examples. Keep vendor files, credentials and captured data on your own machine.
 
 提交改动前，请先阅读[构建说明](docs/build.md)和[数据处理说明](SECURITY.md)。
 

@@ -1,4 +1,10 @@
-# 安全与数据处理
+# Security and privacy · 安全与数据处理
+
+Use the tool only on devices and networks you administer. Keep management interfaces on trusted networks. The configuration protocol uses a fixed compatibility field. Access controls depend on the firmware and SDK.
+
+The app shows adapter details, device identifiers and network settings. Copying the log puts these details on the clipboard. Credentials go to the SDK. The vendor control manages its own storage. Images and recordings under Pictures/G300 include the device address and time in filenames.
+
+Report vulnerabilities privately through **Security → Report a vulnerability** when available. Otherwise request a private channel from the maintainer. Include the affected version, impact and sanitized reproduction steps. Remove credentials, addresses, serials, MACs, paths, license plates and faces from shared material.
 
 ## 适用范围
 

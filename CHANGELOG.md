@@ -1,19 +1,24 @@
-# 更新记录
+# Changelog · 更新记录
 
-## 待发布 · 1.0.0
+## v1.0.0
 
-### 设备管理
+### Camera management · 设备管理
 
-- 支持选择网卡、附加搜索网段、发现兼容设备和诊断指定设备端口。
-- 支持 IPv4 配置变更前的地址冲突检查、设备身份复核及写入后回读。
+- Select a network adapter, search additional subnets and check a camera’s connectivity.
+- Check for address conflicts, verify identity and read back IPv4 settings after a change.
 
-### 视频与调试
+支持选择网卡、附加搜索网段和诊断指定设备端口。改址前检查冲突并核对身份，写入后回读配置。
 
-- 提供跨网段预览、主辅码流切换、全屏、抓图、录像和重新连接。
-- 使用独立的 32 位进程加载配套调试控件，主窗口显示加载用时。
-- 通过本机回环和用户态 TCP 协议栈连接所选相机，沿用电脑网络配置。
+### Video and configuration · 视频与调试
 
-### 构建与测试
+- Switch live streams, enter full screen, capture images, record clips and reconnect.
+- Host the vendor control in an x86 process and connect over a user-space TCP/IP stack.
 
-- 源码构建与厂商运行组件分离，加入 Windows 自动构建、Go 模块校验和模拟交换机回归测试。
-- 增加模拟数据示例图、配置指南和故障排查表。
+支持切换主辅码流、全屏、抓图、录像和重连。独立 32 位进程加载厂商控件，借助用户态 TCP/IP 协议栈沿用电脑网络配置。
+
+### Build and release · 构建与发布
+
+- Build on Windows, verify Go modules and test with simulated devices.
+- Package the desktop app, bridge and host with bilingual instructions and a SHA-256 checksum.
+
+Windows 自动构建包含 Go 模块校验与模拟交换机测试。发布包提供三个程序、双语说明和配套校验值。

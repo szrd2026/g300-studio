@@ -1,5 +1,6 @@
 # Local build output and camera components
 /dist/
+/artifacts/
 /Studio/
 /Runtime/
 **/bin/

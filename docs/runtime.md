@@ -1,18 +1,29 @@
-# 配置预览与调试组件
+# Video and vendor controls · 配置预览与调试组件
+
+Discovery, address changes and diagnostics require Npcap. To use live video and the vendor panel, add **32-bit Windows components** that match your camera firmware. The desktop app is x64 and the host is x86.
+
+1. Obtain one compatible set from the vendor or an authorized installation. The tested combination was G300_2 firmware 20.0.439, OcxConfig 3.20.47 and NetSDK 3.2.4.8.
+2. In the extracted package, place the files in `Runtime/` beside `G300.Console.exe`. For source builds, use `dist/Runtime/`. Keep the language folders and filenames shown below.
+3. Check the x86 Visual C++ 2005 SP1 runtime and the dependencies supplied with your component set. The host activates the control through its application manifest.
+4. Launch `G300.exe`, select the camera and test **实时预览** (Live view) before **官方调试** (Vendor panel). Use **账号登录** if prompted. The viewer and panel have independent login sessions.
+
+If loading fails, check architecture, version, language files and x86 runtimes. For video issues, see the [field guide](guide.md).
+
+## 中文说明
 
 搜索、改址和网络诊断由主程序和 Npcap 提供。实时预览及官方调试还需要与固件配套的 **32 位 Windows 组件**。主程序为 x64，加载组件的进程为 x86。
 
 ## 准备文件
 
 1. 从设备厂商或已获授权的安装目录取得同一版本的组件。已验证的组合为 OcxConfig 3.20.47、NetSDK 3.2.4.8 和 G300_2 固件 20.0.439。
-2. 先运行 `Build.cmd`，再将组件放入 `dist\Runtime\`，保留构建出的 `G300.Console.exe`。各文件名及语言目录层级应与原厂配套包一致。
+2. 使用发布包时，将组件放入解压目录的 `Runtime\`。自行构建时，先运行 `Build.cmd`，再将组件放入 `dist\Runtime\`。保留已有的 `G300.Console.exe`。各文件名及语言目录层级应与原厂配套包一致。
 3. 检查 Microsoft Visual C++ 2005 SP1 x86 运行库及配套组件依赖。程序通过清单在进程内激活控件，无需 IE 或手动注册 OCX。
 4. 从主程序选中设备，先验证实时预览，再打开官方调试。
 
 已验证版本的文件布局如下。不同版本的可选功能可能依赖其他文件。
 
 ```text
-dist/Runtime/
+Runtime/
 ├── G300.Console.exe
 ├── OcxConfig.ocx
 ├── Config.ini

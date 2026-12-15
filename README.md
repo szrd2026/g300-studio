@@ -1,56 +1,99 @@
-# G300 Studio · G300 相机助手
+# G300 Studio
 
-在 Windows 上搜索、配置和预览芊熠 G300 系列相机。电脑和相机接在同一二层网络时，即使 IPv4 网段不同，也可以保留电脑的上网地址、DHCP 和默认网关。
+**Find a G300 camera, change its IPv4 settings and open live video while keeping your PC’s Internet connection on its usual IP address.**
 
-[从源码构建](docs/build.md) · [配置厂商组件](docs/runtime.md) · [现场操作与排障](docs/guide.md) · [更新记录](CHANGELOG.md)
+![Windows](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D4)
+![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4)
+[![Windows CI](https://github.com/szrd2026/g300-studio/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/szrd2026/g300-studio/actions/workflows/windows.yml)
+[![Release](https://img.shields.io/github/v/release/szrd2026/g300-studio)](https://github.com/szrd2026/g300-studio/releases/latest)
 
-![相机助手主窗口，显示模拟网卡和一台示例相机](docs/main-window.png)
+[Download](https://github.com/szrd2026/g300-studio/releases) · [中文说明](#中文说明) · [完整中文版](README.zh-CN.md) · [Release notes](RELEASE_NOTES.md)
 
-*截图使用模拟设备，示例地址仅用于演示。*
+## Features
 
-## 能做什么
+- **Cross-subnet discovery** — select the Ethernet adapter and search for cameras on the same switch network, even when the PC and camera have different IPv4 prefixes.
+- **Address changes** — compare the old and new settings, check for conflicts, verify the device identity, send one update and read back the result.
+- **Diagnostics** — check the selected camera’s address resolution, web service and SDK connectivity.
+- **Live view** — switch streams, go full screen, save a JPEG or record an AVI.
+- **Vendor controls** — open the matching 32-bit configuration panel in a separate process. Video and panel features require the vendor runtime.
 
-| 任务 | 使用方式 | 运行条件 |
-| --- | --- | --- |
-| 发现设备 | 选择有线网卡，搜索本机和附加网段，按 MAC、序列号核对设备 | Npcap |
-| 调整 IPv4 配置 | 对照新旧参数，检查冲突，单次写入后回读验证 | Npcap，设备支持兼容的改址协议 |
-| 诊断连接 | 检查指定设备的 ARP、网页和 SDK 服务响应 | Npcap |
-| 实时预览 | 切换主辅码流、全屏、保存 JPG 和本地 AVI | Npcap 和配套 32 位厂商组件 |
-| 官方调试 | 在独立窗口中打开实时视频、专家模式和数据查询 | 同上，具体菜单取决于固件与账号权限 |
+## Screenshot
 
-## 快速开始
+![G300 Studio with a simulated Ethernet adapter and camera](docs/main-window.png)
 
-在 Windows x64 上准备 .NET Framework 4.8、Go 1.23.1 或更高版本及 Npcap。打开项目根目录，执行以下命令。
+The interface is in Simplified Chinese. The screenshot uses simulated device data.
+
+## Download
+
+Get the Windows package and checksum from **[Releases](https://github.com/szrd2026/g300-studio/releases)**.
+
+| Asset | Purpose |
+| --- | --- |
+| `G300Studio-v1.0.0-win64.zip` | Desktop app, network bridge, 32-bit host, guides and licenses |
+| `checksums.txt` | SHA-256 of the ZIP |
+
+Use Windows 10/11 x64 with .NET Framework 4.8 and [Npcap](https://npcap.com/#download). The executables are unsigned. Compare the hash with the value on the release page before extracting the entire ZIP.
+
+```powershell
+Get-FileHash .\G300Studio-v1.0.0-win64.zip -Algorithm SHA256
+```
+
+For **live view and vendor controls**, supply the matching x86 SDK, OCX, language files and runtime libraries from your authorized installation. See the [runtime checklist](docs/runtime.md).
+
+## Usage
+
+1. Run `G300.exe`. Select the adapter connected to the camera and click **搜索相机** (Search). To add a subnet, enter its first three octets, such as `192.0.2`.
+2. Match the model, MAC and serial number to the device label. Click **检测端口** (Check ports) to diagnose connectivity.
+3. To change the camera address, close its viewer, enter the IPv4 address, mask, gateway and DNS, then click **检查并修改** (Check and apply). Review the confirmation and wait for readback. If the result is uncertain, search again before retrying.
+4. Double-click the camera for **实时预览** (Live view), or choose **官方调试** (Vendor panel). Press F11 to toggle full screen in the viewer.
+
+## Build from source
+
+Use Windows x64, the .NET Framework 4.8 C# compiler and Go 1.23.1 or later. The first build downloads Go modules. The offline tests use a simulated switch.
 
 ```powershell
 .\Build.cmd test
 .\dist\G300.exe
 ```
 
-1. 选择连接相机的物理网卡，点击 **搜索相机**。设备位于其他网段时，在附加网段中填写 IPv4 地址的前三段。
-2. 核对型号、MAC 和序列号。只发现一台时，程序会自动选中该行。
-3. 需要预览或打开官方面板时，先按[运行组件说明](docs/runtime.md)准备本地文件。双击设备行打开预览，或选中后点击 **官方调试**。
-4. 改址前关闭正在使用的相机窗口，核对 IP、掩码、网关和 DNS，点击 **检查并修改**。以设备回读结果确认修改是否成功。
+| Path | Role |
+| --- | --- |
+| `src/Assistant` | WinForms UI, device discovery, address checks and session management |
+| `src/Bridge` | User-space TCP/IP stack and loopback connections |
+| `src/Console` | x86 player and registration-free ActiveX host |
+| `tests/Checks.cs` | Simulated cameras and regression checks |
 
-首次构建需要下载 Go 模块。自动测试使用模拟交换机，无需接入相机或安装厂商控件。
+See [build and release instructions](docs/build.md) and the [changelog](CHANGELOG.md).
 
-## 通信方式
+## How it works
 
-主程序通过 Npcap 收发二层报文，先检查候选临时地址是否有其他设备响应。预览和调试使用独立 TCP 协议栈，将本机回环连接转到选中的相机。关闭相机窗口后，程序释放会话。
+A PC on `192.0.2.0/24` can communicate with a camera on `198.51.100.0/24` if they share a Layer 2 network. G300 Studio checks a temporary source address for conflicts and sends frames through Npcap. For video, the local bridge connects the SDK to the camera through a user-space TCP/IP stack. Windows keeps its IP, DHCP, routes and gateway.
 
 ```mermaid
 flowchart LR
-    UI["相机助手 · x64"] -->|搜索、诊断、改址| NIC["物理网卡 · Npcap"]
-    UI -->|启动会话| Host["预览或调试窗口 · x86"]
-    Host -->|本机回环| Link["独立 TCP 协议栈"]
-    Link <-->|标准输入与输出| UI
-    NIC <--> Camera["G300 相机"]
+    UI["G300 Studio · x64"] <-->|Npcap| Camera["G300"]
+    UI <-->|Pipes| Bridge["TCP/IP bridge"]
+    Bridge <-->|Loopback| Host["Player or vendor panel · x86"]
 ```
 
-跨网段操作要求二层可达。路由器、VLAN 隔离或交换机端口隔离会影响发现及通信。浏览器和其他应用继续使用系统路由。
+## FAQ
 
-## 兼容范围
+**Why can the app see a camera that my browser cannot reach?** The bridge serves the selected camera’s SDK session. Your browser follows the Windows routing table. VLANs and isolated switch ports can also prevent discovery.
 
-实机验证覆盖 G300_2 的搜索、预览、码流切换、重连、抓图、录像及官方控件登录。G300 的实际能力取决于固件和配套组件。设备升级、外设联动、语音对讲、批量管理以及需要额外端口的功能仍需按设备验证。
+**Which devices have been tested?** G300_2 with firmware 20.0.439 was tested for discovery, live view, stream switching, reconnect, snapshots, recording and panel login. Firmware upgrades, accessories, talkback and batch operations need separate device testing.
 
-本项目为独立开发的 Windows 工具。使用前请阅读[第三方组件说明](THIRD_PARTY_NOTICES.md)和[数据处理说明](SECURITY.md)。问题反馈及开发流程见[贡献指南](CONTRIBUTING.md)。
+**Where are recordings saved?** Open **打开目录** in the viewer to find the G300 folder under Pictures. See the [field guide](docs/guide.md) for troubleshooting.
+
+## License
+
+Original work © 2026 G300 Studio contributors. All rights reserved. [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+
+---
+
+## 中文说明
+
+**G300 Studio 是一款 Windows 芊熠 G300 相机助手。电脑与相机在同一二层网络时，可保留电脑上网 IP、DHCP 和默认网关，跨 IPv4 网段搜索、改址和预览。**
+
+从 [Releases](https://github.com/szrd2026/g300-studio/releases) 下载 Windows 压缩包和 `checksums.txt`，核对 SHA-256 后完整解压。安装 Npcap，运行 `G300.exe`，选择有线网卡，点击 **搜索相机**。核对 MAC 和序列号后再修改地址。预览及官方调试需另行配置厂商组件。
+
+[完整中文说明](README.zh-CN.md) · [组件清单](docs/runtime.md) · [现场排障](docs/guide.md) · [构建与发布](docs/build.md)
